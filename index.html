@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>පඩි ගණකය</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-bg-color,#ffffff);
+  --text:var(--tg-theme-text-color,#1c1c1e);
+  --hint:var(--tg-theme-hint-color,#8e8e93);
+  --btn:var(--tg-theme-button-color,#2481cc);
+  --btnt:var(--tg-theme-button-text-color,#ffffff);
+  --bg2:var(--tg-theme-secondary-bg-color,#f2f2f7);
+  --day:#f5a623;--night:#6a5acd;--hol:#e53935;--leave:#2e9d5b;--abs:#9e9e9e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg2);color:var(--text);font-family:-apple-system,"Noto Sans Sinhala","Iskoola Pota",system-ui,sans-serif;font-size:15px}
+body{padding-bottom:70px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(128,128,128,.15)}
+header button{background:var(--bg2);border:0;color:var(--text);font-size:20px;width:40px;height:36px;border-radius:10px}
+header .title{font-weight:700;font-size:17px;text-align:center}
+header .title small{display:block;font-weight:400;font-size:12px;color:var(--hint)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);display:flex;border-top:1px solid rgba(128,128,128,.2);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--hint);padding:8px 0 10px;font-size:12px}
+nav button b{display:block;font-size:20px;margin-bottom:2px}
+nav button.on{color:var(--btn);font-weight:700}
+main{padding:10px}
+.card{background:var(--bg);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:15px}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk div{text-align:center;font-size:11px;color:var(--hint);padding:2px 0}
+.wk div:nth-child(6){color:#3478f6}.wk div:nth-child(7){color:var(--hol)}
+.cell{background:var(--bg);border-radius:10px;min-height:62px;padding:4px 3px;display:flex;flex-direction:column;align-items:center;position:relative;border:2px solid transparent;cursor:pointer}
+.cell.empty{background:transparent;cursor:default}
+.cell .n{font-size:12px;font-weight:600;align-self:flex-start;padding-left:2px}
+.cell .n.red{color:var(--hol)}.cell .n.blue{color:#3478f6}
+.cell .b{font-size:18px;line-height:22px;margin-top:1px}
+.cell .tx{font-size:9.5px;color:var(--hint);line-height:12px;text-align:center}
+.cell.D{background:rgba(245,166,35,.16)}
+.cell.N{background:rgba(106,90,205,.18)}
+.cell.L{background:rgba(46,157,91,.16)}
+.cell.A{background:rgba(158,158,158,.22)}
+.cell.today{border-color:var(--btn)}
+.cell .lt{font-size:11px;font-weight:700;margin-top:3px}
+.cell.L .lt{color:var(--leave)}.cell.A .lt{color:var(--abs)}
+.holdot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:3px;background:var(--hol)}
+.sumline{display:flex;justify-content:space-between;align-items:center}
+.sumline .big{font-size:22px;font-weight:800}
+.hint{color:var(--hint);font-size:12px}
+.btn{background:var(--btn);color:var(--btnt);border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;width:100%}
+.btn.sec{background:var(--bg2);color:var(--text)}
+.btn.sm{padding:8px 10px;font-size:13px;width:auto}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:58px;border:2px solid transparent;background:var(--bg2);color:var(--text);border-radius:10px;padding:9px 4px;font-size:13px}
+.seg button.on{border-color:var(--btn);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chips button{border:1px solid rgba(128,128,128,.3);background:var(--bg);color:var(--text);border-radius:16px;padding:6px 10px;font-size:13px}
+.chips button.on{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td{padding:7px 2px;border-bottom:1px solid rgba(128,128,128,.12);vertical-align:top}
+td.r{text-align:right;white-space:nowrap}
+td small{color:var(--hint);font-size:11px}
+tr.tot td{font-weight:800;border-bottom:0}
+label.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.12);font-size:14px}
+label.f span small{display:block;color:var(--hint);font-size:11px}
+input,select{background:var(--bg2);color:var(--text);border:0;border-radius:8px;padding:8px;font-size:15px;max-width:150px;text-align:right}
+input[type=checkbox]{width:22px;height:22px}
+select{text-align:left}
+textarea{width:100%;min-height:90px;background:var(--bg2);color:var(--text);border:0;border-radius:8px;padding:8px;font-size:12px}
+.sheet{position:fixed;inset:0;z-index:20;display:none}
+.sheet.show{display:block}
+.sheet .bgd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet .body{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h2{margin:0 0 10px;font-size:17px}
+.prev{background:var(--bg2);border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.6}
+.diff.pos{color:var(--leave)}.diff.neg{color:var(--hol)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--hint);margin-top:8px}
+.notice{background:rgba(245,166,35,.15);border-radius:10px;padding:10px;font-size:12.5px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <button id="prevM">‹</button>
+  <div class="title" id="mTitle">…</div>
+  <button id="nextM">›</button>
+</header>
+<main id="main"></main>
+<nav>
+  <button data-v="cal" class="on"><b>📅</b>දින</button>
+  <button data-v="pay"><b>💰</b>පඩිය</button>
+  <button data-v="set"><b>⚙️</b>සැකසුම්</button>
+</nav>
+<div class="sheet" id="sheet"><div class="bgd" id="sheetBg"></div><div class="body" id="sheetBody"></div></div>
+
+<script>
+
+const HOLIDAYS = {
+  '2026-01-01':'신정','2026-02-16':'설날','2026-02-17':'설날','2026-02-18':'설날',
+  '2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-01':'노동절','2026-05-05':'어린이날',
+  '2026-05-24':'부처님오신날','2026-05-25':'대체공휴일','2026-06-03':'지방선거','2026-06-06':'현충일',
+  '2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석','2026-09-25':'추석','2026-09-26':'추석',
+  '2026-10-03':'개천절','2026-10-05':'대체공휴일','2026-10-09':'한글날','2026-12-25':'성탄절',
+  '2027-01-01':'신정','2027-02-05':'설날','2027-02-06':'설날','2027-02-07':'설날','2027-02-08':'대체공휴일',
+  '2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-05':'어린이날','2027-05-13':'부처님오신날',
+  '2027-06-06':'현충일','2027-08-15':'광복절','2027-08-16':'대체공휴일','2027-09-14':'추석','2027-09-15':'추석',
+  '2027-09-16':'추석','2027-10-03':'개천절','2027-10-04':'대체공휴일','2027-10-09':'한글날','2027-10-11':'대체공휴일',
+  '2027-12-25':'성탄절','2027-12-27':'대체공휴일'
+};
+const DEF = {
+  wage:10320,
+  npsBase:3789000, npsRate:4.75, hiBase:3842000, hiRate:3.595, ltcRate:13.14,
+  eiOn:false, eiRate:0.9, deps:1, nonTax:0,
+  dayStart:'08:00', dayEnd:'18:00', nightStart:'18:00', nightEnd:'08:00',
+  lunch:'12:00', nightMeal:'00:30', mealLen:60,
+  mOT:1.5, mNight:0.5, mHol:1.5, mHolOT:2.0, mSat:1.5
+};
+function toMin(t){const p=String(t).split(':');return (+p[0])*60+(+p[1]);}
+function fmtT(min){min=((min%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');}
+function ov(a1,a2,b1,b2){return Math.max(0,Math.min(a2,b2)-Math.max(a1,b1));}
+function f10(x){return Math.floor(x/10+1e-7)*10;}
+function dkey(y,m,d){return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+function dow(y,m,d){return new Date(y,m-1,d).getDay();}
+function dim(y,m){return new Date(y,m,0).getDate();}
+function fullRec(r,S){
+  if(!r) return null;
+  let s=r.s,e=r.e;
+  if(r.t==='D'){s=s||S.dayStart;e=e||S.dayEnd;}
+  else if(r.t==='N'){s=s||S.nightStart;e=e||S.nightEnd;}
+  return {t:r.t,s:s,e:e,m:!!r.m,h:r.h};
+}
+function isHoliday(y,m,d,r){
+  if(r && (r.h===0||r.h===1)) return !!r.h;
+  return !!HOLIDAYS[dkey(y,m,d)];
+}
+function workHours(r,S){
+  if(r.t!=='D'&&r.t!=='N') return {H:0,N:0};
+  const st=toMin(r.s); let en=toMin(r.e); if(en<=st) en+=1440;
+  let ms;
+  if(r.t==='D'){ms=toMin(S.lunch); if(ms<st) ms+=1440;}
+  else {ms=toMin(S.nightMeal); if(ms<st) ms+=1440;}
+  const me=ms+Number(S.mealLen);
+  const meal=r.m?0:ov(st,en,ms,me);
+  const wins=[[-120,360],[1320,1800],[2760,3240]];
+  let night=0,nm=0;
+  for(const w of wins){
+    night+=ov(st,en,w[0],w[1]);
+    if(!r.m){const ws=Math.max(w[0],st),we=Math.min(w[1],en); if(we>ws) nm+=ov(ws,we,ms,me);}
+  }
+  return {H:(en-st-meal)/60,N:(night-nm)/60};
+}
+function calcDay(y,m,d,raw,S){
+  const o={base:0,dOT:0,nOT:0,night:0,hol:0,sat:0,sun:0,holOT:0,H:0,N:0};
+  const r=fullRec(raw,S); if(!r) return o;
+  const w=dow(y,m,d), hol=isHoliday(y,m,d,raw), wk=(w>=1&&w<=5);
+  if(wk&&hol) o.base+=8;               // 유급휴일 (weekday public holiday)
+  if(r.t==='L'&&wk&&!hol) o.base+=8;   // 연차 (paid leave)
+  if(r.t!=='D'&&r.t!=='N') return o;
+  const x=workHours(r,S); o.H=x.H; o.N=x.N; o.night=x.N;
+  if(hol||w===0){
+    const a=Math.min(x.H,8), b=Math.max(x.H-8,0);
+    if(hol) o.hol=a; else o.sun=a;
+    o.holOT=b;
+  } else if(w===6){
+    o.sat=x.H;
+  } else {
+    o.base+=Math.min(x.H,8);
+    const ot=Math.max(x.H-8,0);
+    if(r.t==='D') o.dOT=ot; else o.nOT=ot;
+  }
+  return o;
+}
+function juhuCount(y,m,days,prevDays){
+  let c=0; const n=dim(y,m);
+  const py=m===1?y-1:y, pm=m===1?12:m-1, pn=dim(py,pm);
+  for(let d=1;d<=n;d++){
+    if(dow(y,m,d)!==0) continue;
+    let ok=true,any=false,known=false;
+    for(let k=6;k>=1;k--){
+      const dd=d-k; let r;
+      if(dd>=1){r=days[dd]; known=true;}
+      else if(prevDays && Object.keys(prevDays).length){r=prevDays[pn+dd]; known=true;}
+      if(r){ if(r.t==='A') ok=false; if(r.t==='D'||r.t==='N'||r.t==='L') any=true; }
+      if(dd>=1 && !r) {}
+    }
+    if(ok && (any||!known)) c++;
+  }
+  return c;
+}
+function incomeTax(monthly,deps){
+  deps=Math.max(1,Math.floor(Number(deps)||1));
+  if(monthly<1060000) return 0;
+  const w=monthly<1500000?5000:monthly<3000000?10000:monthly<10000000?20000:0;
+  const mid=w?Math.floor(monthly/w)*w+w/2:monthly;
+  const T=mid*12;
+  let ded;
+  if(T<=5e6) ded=T*0.7; else if(T<=1.5e7) ded=3.5e6+(T-5e6)*0.4;
+  else if(T<=4.5e7) ded=7.5e6+(T-1.5e7)*0.15; else if(T<=1e8) ded=1.2e7+(T-4.5e7)*0.05;
+  else ded=1.475e7+(T-1e8)*0.02;
+  ded=Math.min(ded,2e7);
+  const inc=T-ded, personal=1.5e6*deps;
+  const pension=f10(Math.min(Math.max(mid,400000),6370000)*0.045)*12;
+  const b=deps===1?3.1e6:deps===2?3.6e6:5e6;
+  const r1=deps>=3?0.07:0.04, r3=deps===1?0.015:deps===2?0.02:0.05, r4=deps===1?0.005:deps===2?0.01:0.03;
+  let sp;
+  if(T<=3e7) sp=b+T*r1; else if(T<=4.5e7) sp=b+T*r1-(T-3e7)*0.05;
+  else if(T<=7e7) sp=b+T*r3; else sp=b+T*r4;
+  if(deps>=3&&T>4e7) sp+=(T-4e7)*0.04;
+  const tb=Math.max(0,inc-personal-pension-sp);
+  let tax;
+  if(tb<=1.4e7) tax=tb*0.06; else if(tb<=5e7) tax=tb*0.15-1.26e6;
+  else if(tb<=8.8e7) tax=tb*0.24-5.76e6; else if(tb<=1.5e8) tax=tb*0.35-1.544e7;
+  else if(tb<=3e8) tax=tb*0.38-1.994e7; else if(tb<=5e8) tax=tb*0.40-2.594e7;
+  else if(tb<=1e9) tax=tb*0.42-3.594e7; else tax=tb*0.45-6.594e7;
+  let cr=tax<=1.3e6?tax*0.55:715000+(tax-1.3e6)*0.3;
+  let lim;
+  if(T<=3.3e7) lim=740000; else if(T<=7e7) lim=Math.max(660000,740000-(T-3.3e7)*0.008);
+  else if(T<=1.2e8) lim=Math.max(500000,660000-(T-7e7)*0.5); else lim=Math.max(200000,500000-(T-1.2e8)*0.5);
+  cr=Math.min(cr,lim);
+  return f10(Math.max(0,tax-cr)/12);
+}
+const ITEM_DEFS=[
+  ['base','මූලික පඩිය','기본급',null],
+  ['juhu','සති නිවාඩු පඩිය','주휴수당',null],
+  ['dOT','Day OT','주간연장','mOT'],
+  ['nOT','Night OT','야간연장','mOT'],
+  ['night','රාත්‍රී දීමනාව','야간수당','mNight'],
+  ['hol','නිවාඩු දින වැඩ','휴일·공','mHol'],
+  ['sat','සෙනසුරාදා වැඩ','휴일·토','mSat'],
+  ['sun','ඉරිදා වැඩ','휴일·일','mHol'],
+  ['holOT','නිවාඩු දින OT','휴일연장','mHolOT']
+];
+function calcMonth(y,m,md,prevDays,S){
+  const days=(md&&md.days)||{};
+  const T={base:0,juhu:0,dOT:0,nOT:0,night:0,hol:0,sat:0,sun:0,holOT:0};
+  let worked=0;
+  const has=Object.keys(days).length>0;
+  for(let d=1;d<=dim(y,m);d++){
+    const o=calcDay(y,m,d,days[d],S);
+    for(const k in o) if(k in T) T[k]+=o[k];
+    if(o.H>0) worked++;
+  }
+  T.juhu=has?juhuCount(y,m,days,prevDays)*8:0;
+  const W=Number(S.wage);
+  const items=ITEM_DEFS.map(function(a){
+    const mult=a[3]?Number(S[a[3]]):1;
+    return {k:a[0],label:a[1],ko:a[2],hours:T[a[0]],mult:mult,amount:Math.round(T[a[0]]*W*mult)};
+  });
+  const gross=items.reduce(function(s,i){return s+i.amount;},0);
+  const extra=Number((md&&md.otherAllow)||0);
+  const total=gross+extra;
+  const live=total>0;
+  const nps=live?f10(S.npsBase*S.npsRate/100):0;
+  const hi=live?f10(S.hiBase*S.hiRate/100):0;
+  const ltc=f10(hi*S.ltcRate/100);
+  const ei=S.eiOn?f10(total*S.eiRate/100):0;
+  const ov_=md&&md.taxOverride!==undefined&&md.taxOverride!==''&&md.taxOverride!==null;
+  const tax=ov_?Number(md.taxOverride):incomeTax(Math.max(0,total-Number(S.nonTax||0)),S.deps);
+  const local=f10(tax*0.1);
+  const other=Number((md&&md.otherDed)||0);
+  const deds=[
+    {k:'tax',label:'ආදායම් බද්ද',ko:'소득세',amount:tax,note:ov_?'manual':'간이세액표'},
+    {k:'local',label:'ප්‍රාදේශීය බද්ද',ko:'지방소득세',amount:local,note:'소득세×10%'},
+    {k:'nps',label:'විශ්‍රාම අරමුදල',ko:'국민연금',amount:nps,note:S.npsRate+'%'},
+    {k:'hi',label:'සෞඛ්‍ය රක්ෂණය',ko:'건강보험',amount:hi,note:S.hiRate+'%'},
+    {k:'ltc',label:'දිගුකාලීන රැකවරණ',ko:'장기요양',amount:ltc,note:'건강×'+S.ltcRate+'%'},
+  ];
+  if(S.eiOn) deds.push({k:'ei',label:'රැකියා රක්ෂණය',ko:'고용보험',amount:ei,note:S.eiRate+'%'});
+  if(other) deds.push({k:'other',label:'වෙනත් කැපීම්',ko:'기타',amount:other,note:''});
+  const dedTotal=deds.reduce(function(s,i){return s+i.amount;},0);
+  return {items:items,gross:gross,extra:extra,total:total,deds:deds,dedTotal:dedTotal,net:total-dedTotal,worked:worked,T:T};
+}
+function autoFill(y,m,first,S){
+  const days={}; const off=(dow(y,m,1)+6)%7; const other=first==='D'?'N':'D';
+  for(let d=1;d<=dim(y,m);d++){
+    const w=dow(y,m,d);
+    const wi=Math.floor((d-1+off)/7);
+    if(w===0||w===6||HOLIDAYS[dkey(y,m,d)]) days[d]={t:'O'};
+    else days[d]={t:wi%2===0?first:other};
+  }
+  return days;
+}
+function suggestFirst(y,m,prevDays){
+  if(!prevDays) return 'D';
+  const py=m===1?y-1:y, pm=m===1?12:m-1, pn=dim(py,pm);
+  let last=0,lt=null;
+  for(let d=pn;d>=1;d--){const r=prevDays[d]; if(r&&(r.t==='D'||r.t==='N')&&dow(py,pm,d)>=1&&dow(py,pm,d)<=5){last=d;lt=r.t;break;}}
+  if(!lt) return 'D';
+  const off=(dow(y,m,1)+6)%7; // days of the 1st's week that fall in prev month
+  const mondayPrev=pn-off+1;
+  if(off>0 && last>=mondayPrev) return lt;
+  return lt==='D'?'N':'D';
+}
+
+
+const SEEDS = {
+  'm2026_10': {days:{1:{t:'D',m:1},2:{t:'D',m:1},3:{t:'O'},4:{t:'O'},5:{t:'N'},6:{t:'N'},7:{t:'N'},8:{t:'N'},9:{t:'N',e:'08:30'},
+    10:{t:'O'},11:{t:'O'},12:{t:'D',m:1},13:{t:'D',m:1},14:{t:'D',m:1},15:{t:'D'},16:{t:'D',m:1},17:{t:'D',e:'16:30'},18:{t:'O'},
+    19:{t:'N'},20:{t:'N'},21:{t:'N'},22:{t:'N'},23:{t:'N'},24:{t:'O'},25:{t:'O'},26:{t:'D',m:1},27:{t:'D'},28:{t:'D',m:1},29:{t:'D'},30:{t:'D',m:1},31:{t:'O'}},
+    cmpGross:4171860, cmpNet:3596590},
+  'm2026_11': {days:{1:{t:'O'},2:{t:'N'},3:{t:'N',e:'05:00'},4:{t:'N'},5:{t:'N'},6:{t:'N',e:'00:30'},7:{t:'O'},8:{t:'O'},
+    9:{t:'D'},10:{t:'D'},11:{t:'D'},12:{t:'D'},13:{t:'D',m:1},14:{t:'O'},15:{t:'O'},16:{t:'N'},17:{t:'N'},18:{t:'N'},19:{t:'N'},20:{t:'N',e:'05:00'},
+    21:{t:'O'},22:{t:'O'},23:{t:'D',m:1},24:{t:'D',e:'00:30',m:1},25:{t:'D'},26:{t:'D',e:'00:30',m:1},27:{t:'D',m:1},28:{t:'O'},29:{t:'O'},30:{t:'N'}},
+    cmpGross:3645540, cmpNet:3150560}
+};
+
+
+const MONTHS=['ජනවාරි','පෙබරවාරි','මාර්තු','අප්‍රේල්','මැයි','ජූනි','ජූලි','අගෝස්තු','සැප්තැම්බර්','ඔක්තෝබර්','නොවැම්බර්','දෙසැම්බර්'];
+const WD=['සඳු','අඟ','බදා','බ්‍රහ','සිකු','සෙන','ඉරි'];
+const WDFULL=['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා'];
+const TYPES=[['D','☀️ Day'],['N','🌙 Night'],['O','🏠 Off'],['L','🌴 연차'],['A','❌ 결근']];
+const tg=window.Telegram&&window.Telegram.WebApp;
+const inTG=!!(tg&&tg.initData);
+const useCloud=!!(inTG&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9'));
+const mem={};
+function lsGet(k){try{const v=localStorage.getItem('pg_'+k);return v===null?(mem[k]??null):v;}catch(e){return mem[k]??null;}}
+function lsSet(k,v){mem[k]=v;try{localStorage.setItem('pg_'+k,v);}catch(e){}}
+function sGet(k){return new Promise(function(res){
+  if(useCloud){try{tg.CloudStorage.getItem(k,function(err,v){res(err||!v?lsGet(k):v);});}catch(e){res(lsGet(k));}}
+  else res(lsGet(k));
+});}
+function sSet(k,v){lsSet(k,v);if(useCloud){try{tg.CloudStorage.setItem(k,v,function(){});}catch(e){}}}
+function haptic(){try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred('light');}catch(e){}}
+
+let S=Object.assign({},DEF);
+const now=new Date();
+let cur={y:now.getFullYear(),m:now.getMonth()+1};
+let view='cal';
+const cache={};
+let showFill=false;
+
+const mk=(y,m)=>'m'+y+'_'+String(m).padStart(2,'0');
+const won=n=>'₩'+Math.round(n).toLocaleString('en-US');
+const hr=h=>(Math.round(h*100)/100).toString();
+function prevYM(y,m){return m===1?{y:y-1,m:12}:{y:y,m:m-1};}
+function nextYM(y,m){return m===12?{y:y+1,m:1}:{y:y,m:m+1};}
+
+function compact(md){
+  const out={days:{}};
+  for(const d in md.days){
+    const r=md.days[d]; const o={t:r.t};
+    if(r.t==='D'){if(r.s&&r.s!==S.dayStart)o.s=r.s;if(r.e&&r.e!==S.dayEnd)o.e=r.e;}
+    if(r.t==='N'){if(r.s&&r.s!==S.nightStart)o.s=r.s;if(r.e&&r.e!==S.nightEnd)o.e=r.e;}
+    if(r.m&&(r.t==='D'||r.t==='N'))o.m=1;
+    if(r.h===0||r.h===1)o.h=r.h;
+    out.days[d]=o;
+  }
+  ['otherAllow','otherDed','taxOverride','cmpGross','cmpNet'].forEach(function(k){if(md[k]!==undefined&&md[k]!==''&&md[k]!==null)out[k]=md[k];});
+  return out;
+}
+async function loadMonth(y,m){
+  const k=mk(y,m); if(cache[k]) return cache[k];
+  const v=await sGet(k); let md={days:{}};
+  if(v){try{md=JSON.parse(v);if(!md.days)md.days={};}catch(e){}}
+  cache[k]=md; return md;
+}
+function saveMonth(y,m){const k=mk(y,m);sSet(k,JSON.stringify(compact(cache[k])));}
+function saveSettings(){sSet('settings',JSON.stringify(S));}
+
+async function init(){
+  if(tg){try{tg.ready();tg.expand();}catch(e){}}
+  const v=await sGet('settings');
+  if(v){try{S=Object.assign({},DEF,JSON.parse(v));}catch(e){}}
+  else{
+    for(const k in SEEDS){const ex=await sGet(k); if(!ex) sSet(k,JSON.stringify(SEEDS[k]));}
+    saveSettings();
+  }
+  if(tg&&tg.BackButton){tg.BackButton.onClick(closeSheet);}
+  document.getElementById('prevM').onclick=async function(){cur=prevYM(cur.y,cur.m);showFill=false;await render();};
+  document.getElementById('nextM').onclick=async function(){cur=nextYM(cur.y,cur.m);showFill=false;await render();};
+  document.querySelectorAll('nav button').forEach(function(b){b.onclick=async function(){view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));await render();window.scrollTo(0,0);};});
+  document.getElementById('sheetBg').onclick=closeSheet;
+  await render();
+}
+
+async function getCtx(){
+  const md=await loadMonth(cur.y,cur.m);
+  const p=prevYM(cur.y,cur.m); const pmd=await loadMonth(p.y,p.m);
+  const res=calcMonth(cur.y,cur.m,md,pmd.days,S);
+  return {md:md,pmd:pmd,res:res};
+}
+
+async function render(){
+  document.getElementById('mTitle').innerHTML=cur.y+' '+MONTHS[cur.m-1]+'<small>'+(view==='set'?'සැකසුම්':view==='pay'?'පඩි විස්තරය':'වැඩ කළ දින')+'</small>';
+  const ctx=await getCtx();
+  const main=document.getElementById('main');
+  if(view==='cal') main.innerHTML=calHTML(ctx);
+  else if(view==='pay') main.innerHTML=payHTML(ctx);
+  else main.innerHTML=setHTML();
+  bind(ctx);
+}
+
+function calHTML(ctx){
+  const y=cur.y,m=cur.m,md=ctx.md,n=dim(y,m),off=(dow(y,m,1)+6)%7;
+  const empty=Object.keys(md.days).length===0;
+  const sug=suggestFirst(y,m,Object.keys(ctx.pmd.days).length?ctx.pmd.days:null);
+  let h='';
+  if(!inTG) h+='<div class="notice">Telegram එකෙන් පිටත open කරලා තියෙන්නේ. Data save වෙන්නේ මේ browser එකේ විතරයි.</div>';
+  h+='<div class="card"><div class="sumline"><div><div class="hint">අතට ලැබෙන පඩිය (ඇස්තමේන්තු)</div><div class="big">'+won(ctx.res.net)+'</div></div>'+
+     '<div style="text-align:right" class="hint">මුළු පඩිය '+won(ctx.res.total)+'<br>වැඩ කළ දින '+ctx.res.worked+'</div></div></div>';
+  if(empty||showFill){
+    h+='<div class="card"><h3>⚡ මාසෙම auto fill කරන්න</h3><div class="hint" style="margin-bottom:8px">'+MONTHS[m-1]+' 1 වෙනිදා තියෙන සතියේ shift එක තෝරන්න. ඊට පස්සේ සති මාරුවෙන් මාරුවට fill වෙනවා. සෙනසුරාදා, ඉරිදා සහ නිවාඩු දවස් Off විදිහට දානවා.'+(empty?'':' <b style="color:var(--hol)">දැනට තියෙන data මැකිලා යනවා.</b>')+'</div>'+
+       '<div class="row2"><button class="btn '+(sug==='D'?'':'sec')+'" data-fill="D">☀️ Day සතිය</button><button class="btn '+(sug==='N'?'':'sec')+'" data-fill="N">🌙 Night සතිය</button></div>'+
+       '<div class="hint" style="margin-top:6px">කලින් මාසේ data අනුව යෝජනාව: '+(sug==='D'?'☀️ Day':'🌙 Night')+'</div>'+
+       (empty?'':'<button class="btn sec sm" style="margin-top:8px" id="fillCancel">අවලංගු කරන්න</button>')+'</div>';
+  }
+  h+='<div class="card" style="padding:8px"><div class="wk">'+WD.map(w=>'<div>'+w+'</div>').join('')+'</div><div class="grid" style="margin-top:4px">';
+  for(let i=0;i<off;i++) h+='<div class="cell empty"></div>';
+  const td=new Date();
+  for(let d=1;d<=n;d++){
+    const raw=md.days[d], r=fullRec(raw,S), w=dow(y,m,d), hol=isHoliday(y,m,d,raw);
+    const t=r?r.t:'';
+    let b='',tx='';
+    if(t==='D'||t==='N'){
+      b=t==='D'?'☀️':'🌙';
+      const de=t==='D'?S.dayEnd:S.nightEnd, ds=t==='D'?S.dayStart:S.nightStart;
+      if(r.s!==ds) tx+=r.s+'→';
+      if(r.e!==de||r.s!==ds) tx+=(r.s!==ds?'':'→')+r.e;
+      if(r.m) tx+=' 🍱';
+    }
+    const isToday=td.getFullYear()===y&&td.getMonth()+1===m&&td.getDate()===d;
+    h+='<div class="cell '+t+(isToday?' today':'')+'" data-d="'+d+'"><span class="n '+((hol||w===0)?'red':w===6?'blue':'')+'">'+d+'</span>'+(hol?'<span class="holdot"></span>':'')+
+       (t==='L'?'<span class="lt">연차</span>':t==='A'?'<span class="lt">결근</span>':'<span class="b">'+b+'</span>')+'<span class="tx">'+tx+'</span></div>';
+  }
+  h+='</div><div class="legend"><span>☀️ Day</span><span>🌙 Night</span><span>🍱 කෑම පැයෙත් වැඩ</span><span><span style="color:var(--hol)">●</span> නිවාඩු දවස</span></div></div>';
+  if(!empty&&!showFill) h+='<button class="btn sec" style="background:var(--bg)" id="refill">🔄 මාසෙම නැවත auto fill කරන්න</button>';
+  h+='<p class="hint" style="text-align:center">දවසක් tap කරලා වෙනස් කරන්න</p>';
+  return h;
+}
+
+function payHTML(ctx){
+  const r=ctx.res, md=ctx.md;
+  let h='<div class="card"><div class="hint">අතට ලැබෙන පඩිය (ඇස්තමේන්තු)</div><div class="big" style="font-size:28px;font-weight:800">'+won(r.net)+'</div>'+
+        '<div class="hint">මුළු පඩිය '+won(r.total)+' − කැපීම් '+won(r.dedTotal)+'</div></div>';
+  h+='<div class="card"><h3>💵 ලැබීම් <span class="hint">(පැයට '+won(S.wage)+')</span></h3><table>';
+  r.items.forEach(function(i){ if(!i.hours&&['base','juhu','dOT','nOT','night'].indexOf(i.k)<0) return;
+    h+='<tr><td>'+i.label+'<br><small>'+i.ko+(i.mult!==1?' · ×'+i.mult:'')+'</small></td><td class="r">'+hr(i.hours)+'h</td><td class="r">'+won(i.amount)+'</td></tr>';});
+  if(r.extra) h+='<tr><td>වෙනත් දීමනා</td><td></td><td class="r">'+won(r.extra)+'</td></tr>';
+  h+='<tr class="tot"><td>මුළු පඩිය</td><td></td><td class="r">'+won(r.total)+'</td></tr></table></div>';
+  h+='<div class="card"><h3>➖ කැපීම්</h3><table>';
+  r.deds.forEach(function(d){h+='<tr><td>'+d.label+'<br><small>'+d.ko+' · '+d.note+'</small></td><td class="r">'+won(d.amount)+'</td></tr>';});
+  h+='<tr class="tot"><td>මුළු කැපීම්</td><td class="r">'+won(r.dedTotal)+'</td></tr></table></div>';
+  if(md.cmpGross||md.cmpNet){
+    h+='<div class="card"><h3>🧾 Paysheet එකත් එක්ක සසඳීම</h3><table>';
+    if(md.cmpGross){const df=r.total-md.cmpGross;h+='<tr><td>මුළු පඩිය<br><small>Paysheet: '+won(md.cmpGross)+'</small></td><td class="r diff '+(df>=0?'pos':'neg')+'">'+(df===0?'✓ සමානයි':(df>0?'+':'')+won(df).replace('₩-','-₩'))+'</td></tr>';}
+    if(md.cmpNet){const df=r.net-md.cmpNet;h+='<tr><td>අතට ලැබෙන පඩිය<br><small>Paysheet: '+won(md.cmpNet)+'</small></td><td class="r diff '+(df>=0?'pos':'neg')+'">'+(df===0?'✓ සමානයි':(df>0?'+':'')+won(df).replace('₩-','-₩'))+'</td></tr>';}
+    h+='</table><div class="hint" style="margin-top:6px">වෙනසක් තියෙනවා නම් calendar එකේ ඒ දවස්වල වෙලාවල් හරිද කියලා බලන්න.</div></div>';
+  }
+  h+='<div class="card"><h3>✏️ මේ මාසෙට විතරක්</h3>'+
+    fld('otherAllow','වෙනත් දීමනා','බෝනස් ආදී',md.otherAllow,'m')+
+    fld('otherDed','වෙනත් කැපීම්','기숙사비, කෑම ආදී',md.otherDed,'m')+
+    fld('taxOverride','ආදායම් බද්ද (manual)','හිස්ව තිබ්බොත් auto ගණනය වෙනවා',md.taxOverride,'m')+
+    fld('cmpGross','Paysheet මුළු පඩිය','지급총액, සසඳන්න',md.cmpGross,'m')+
+    fld('cmpNet','Paysheet අතට ලැබෙන','실지급액, සසඳන්න',md.cmpNet,'m')+'</div>';
+  h+='<p class="hint">* ආදායම් බද්ද ගණනය කරන්නේ NTS 간이세액표 ක්‍රමයට. ඔක්තෝබර්, නොවැම්බර් paysheet දෙකටම හරියටම ගැලපෙනවා. 국민연금 සහ 건강보험 කියන්නේ settings වල තියෙන fixed base ගාණ අනුව හැදෙන ඒවා.</p>';
+  return h;
+}
+function fld(k,label,sub,val,scope,type){
+  return '<label class="f"><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span><input '+(type==='text'?'type="time"':'type="number" inputmode="decimal" step="any"')+' data-'+scope+'="'+k+'" value="'+(val===undefined||val===null?'':val)+'"></label>';
+}
+function setHTML(){
+  const tsel=function(k,label,sub){return '<label class="f"><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span><select data-s="'+k+'">'+timeOpts(S[k])+'</select></label>';};
+  return '<div class="card"><h3>💰 පඩිය</h3>'+fld('wage','පැයක පඩිය (₩)','기본시급',S.wage,'s')+'</div>'+
+  '<div class="card"><h3>➖ කැපීම්</h3>'+
+   fld('npsBase','국민연금 base (₩)','기준소득월액 – අවුරුද්දකට සැරයක් වෙනස් වෙනවා',S.npsBase,'s')+
+   fld('npsRate','국민연금 %','ඔයාගෙන් කැපෙන කොටස',S.npsRate,'s')+
+   fld('hiBase','건강보험 base (₩)','보수월액',S.hiBase,'s')+
+   fld('hiRate','건강보험 %','',S.hiRate,'s')+
+   fld('ltcRate','장기요양 %','건강보험 ගාණෙන් %',S.ltcRate,'s')+
+   '<label class="f"><span>고용보험 කැපෙනවද?<small>දැනට paysheet එකේ නෑ</small></span><input type="checkbox" data-s="eiOn" '+(S.eiOn?'checked':'')+'></label>'+
+   fld('eiRate','고용보험 %','',S.eiRate,'s')+
+   fld('deps','Dependents ගාණ','부양가족 (ඔයාත් ඇතුළුව)',S.deps,'s')+
+   fld('nonTax','බදු නැති මුදල (₩)','비과세 – සාමාන්‍යයෙන් 0',S.nonTax,'s')+'</div>'+
+  '<div class="card"><h3>⏰ Shift වෙලාවල්</h3>'+
+   tsel('dayStart','Day පටන් ගන්නේ')+tsel('dayEnd','Day ඉවර වෙන්නේ')+
+   tsel('nightStart','Night පටන් ගන්නේ')+tsel('nightEnd','Night ඉවර වෙන්නේ')+
+   tsel('lunch','Day කෑම පැය පටන් ගන්නේ')+tsel('nightMeal','Night කෑම පැය පටන් ගන්නේ','00:30ට කලින් ගියොත් කෑම පැය අඩු කරන්නේ නෑ')+
+   fld('mealLen','කෑම break (මිනිත්තු)','',S.mealLen,'s')+'</div>'+
+  '<div class="card"><h3>✖️ ගුණක</h3>'+
+   fld('mOT','OT (연장)','',S.mOT,'s')+fld('mNight','රාත්‍රී අමතර (야간)','22:00–06:00',S.mNight,'s')+
+   fld('mHol','නිවාඩු දින / ඉරිදා (휴일)','මුල් 8h',S.mHol,'s')+fld('mHolOT','නිවාඩු දින OT','8h ට පස්සේ',S.mHolOT,'s')+
+   fld('mSat','සෙනසුරාදා (토)','',S.mSat,'s')+'</div>'+
+  '<div class="card"><h3>💾 Backup</h3><div class="hint" style="margin-bottom:8px">'+(useCloud?'✅ Data Telegram cloud එකේ save වෙනවා.':'⚠️ Data save වෙන්නේ මේ browser එකේ විතරයි.')+'</div>'+
+   '<div class="row2"><button class="btn sec sm" id="exp">Export</button><button class="btn sec sm" id="imp">Import</button></div>'+
+   '<textarea id="bk" placeholder="Export කළාම data මෙතන පෙන්නනවා. Copy කරලා තියාගන්න. Import කරන්න මෙතන paste කරලා Import ඔබන්න."></textarea>'+
+   '<div class="hint" id="bkmsg"></div>'+
+   '<button class="btn sec sm" style="margin-top:8px" id="rst">සැකසුම් default වලට යවන්න</button></div>';
+}
+function timeOpts(sel,start){
+  let h=''; const st=start?toMin(start):null;
+  for(let i=0;i<48;i++){const t=fmtT(i*30); let lab=t;
+    if(st!==null&&i*30<=st) lab=t+' (පසුදා)';
+    h+='<option value="'+t+'"'+(t===sel?' selected':'')+'>'+lab+'</option>';}
+  if(sel&&toMin(sel)%30!==0) h+='<option value="'+sel+'" selected>'+sel+'</option>';
+  return h;
+}
+
+function bind(ctx){
+  document.querySelectorAll('.cell[data-d]').forEach(function(c){c.onclick=function(){openDay(+c.dataset.d);};});
+  document.querySelectorAll('[data-fill]').forEach(function(b){b.onclick=async function(){
+    ctx.md.days=autoFill(cur.y,cur.m,b.dataset.fill,S); saveMonth(cur.y,cur.m); showFill=false; haptic(); await render();};});
+  const rf=document.getElementById('refill'); if(rf) rf.onclick=async function(){showFill=true;await render();};
+  const fc=document.getElementById('fillCancel'); if(fc) fc.onclick=async function(){showFill=false;await render();};
+  document.querySelectorAll('[data-m]').forEach(function(inp){inp.onchange=async function(){
+    const k=inp.dataset.m; ctx.md[k]=inp.value===''?undefined:Number(inp.value); saveMonth(cur.y,cur.m); await render();};});
+  document.querySelectorAll('[data-s]').forEach(function(inp){inp.onchange=function(){
+    const k=inp.dataset.s;
+    if(inp.type==='checkbox') S[k]=inp.checked;
+    else if(inp.tagName==='SELECT') S[k]=inp.value;
+    else if(inp.value!=='') S[k]=Number(inp.value);
+    saveSettings(); haptic();};});
+  const ex=document.getElementById('exp'); if(ex) ex.onclick=async function(){
+    const out={settings:S,months:{}};
+    const keys=[]; for(let y=2026;y<=now.getFullYear()+1;y++) for(let m=1;m<=12;m++) keys.push([y,m]);
+    for(const [y,m] of keys){const md=await loadMonth(y,m); if(Object.keys(md.days).length) out.months[mk(y,m)]=compact(md);}
+    document.getElementById('bk').value=JSON.stringify(out);
+    document.getElementById('bkmsg').textContent='Export කළා. මේ text එක copy කරලා Telegram "Saved Messages" එකේ තියාගන්න.';};
+  const im=document.getElementById('imp'); if(im) im.onclick=async function(){
+    try{const o=JSON.parse(document.getElementById('bk').value);
+      if(o.settings){S=Object.assign({},DEF,o.settings);saveSettings();}
+      for(const k in (o.months||{})){cache[k]=o.months[k];sSet(k,JSON.stringify(o.months[k]));}
+      document.getElementById('bkmsg').textContent='✅ Import වුණා.'; haptic();
+    }catch(e){document.getElementById('bkmsg').textContent='❌ Text එක හරි නෑ.';}};
+  const rs=document.getElementById('rst'); if(rs) rs.onclick=async function(){
+    if(rs.dataset.c!=='1'){rs.dataset.c='1';rs.textContent='ඔව්, reset කරන්න (නැවත ඔබන්න)';return;}
+    S=Object.assign({},DEF); saveSettings(); await render();};
+}
+
+let ed=null;
+function openDay(d){
+  const md=cache[mk(cur.y,cur.m)]; const raw=md.days[d]||{t:'O'};
+  ed={d:d,r:Object.assign({},fullRec(raw,S)||{t:'O'}),hdef:!!HOLIDAYS[dkey(cur.y,cur.m,d)]};
+  if(raw.h===0||raw.h===1) ed.r.h=raw.h; else delete ed.r.h;
+  drawSheet();
+  document.getElementById('sheet').classList.add('show');
+  if(tg&&tg.BackButton) try{tg.BackButton.show();}catch(e){}
+}
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('show'); ed=null;
+  if(tg&&tg.BackButton) try{tg.BackButton.hide();}catch(e){}
+}
+function setType(t){
+  const r=ed.r; r.t=t;
+  if(t==='D'){r.s=S.dayStart;r.e=S.dayEnd;} else if(t==='N'){r.s=S.nightStart;r.e=S.nightEnd;}
+  drawSheet();
+}
+function drawSheet(){
+  const y=cur.y,m=cur.m,d=ed.d,r=ed.r,w=dow(y,m,d);
+  const hol=(r.h===0||r.h===1)?!!r.h:ed.hdef;
+  const hname=HOLIDAYS[dkey(y,m,d)];
+  let h='<h2>'+MONTHS[m-1]+' '+d+' · '+WDFULL[w]+(hname?' <span style="color:var(--hol);font-size:13px">'+hname+'</span>':'')+'</h2>';
+  h+='<div class="seg">'+TYPES.map(function(x){return '<button data-t="'+x[0]+'" class="'+(r.t===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>';
+  if(r.t==='D'||r.t==='N'){
+    const chips=r.t==='D'?['16:00','16:30','17:00','18:00','19:00','19:30','20:00','20:30','21:00','22:00','23:00','00:00','00:30','01:00']:
+                          ['00:00','00:30','01:00','02:00','03:00','04:00','05:00','06:00','07:00','08:00','08:30','09:00'];
+    h+='<div style="margin-top:12px" class="hint">ගෙදර ගිය වෙලාව</div><div class="chips">'+chips.map(function(c){return '<button data-e="'+c+'" class="'+(r.e===c?'on':'')+'">'+c+'</button>';}).join('')+'</div>';
+    h+='<label class="f"><span>ආපු වෙලාව</span><select id="eS">'+timeOpts(r.s)+'</select></label>';
+    h+='<label class="f"><span>ගිය වෙලාව</span><select id="eE">'+timeOpts(r.e,r.s)+'</select></label>';
+    h+='<label class="f"><span>🍱 කෑම පැයෙත් වැඩ කළා<small>점심/식사시간 잔업 (+1h)</small></span><input type="checkbox" id="eM" '+(r.m?'checked':'')+'></label>';
+  }
+  h+='<label class="f"><span>🎌 නිවාඩු දවසක් (공휴일)<small>'+(ed.hdef?'Calendar එකේ නිවාඩු දවසක්':'Calendar එකේ නැති නිවාඩුවක් නම් on කරන්න')+'</small></span><input type="checkbox" id="eH" '+(hol?'checked':'')+'></label>';
+  const raw={t:r.t,s:r.s,e:r.e,m:r.m?1:0}; if(r.h===0||r.h===1) raw.h=r.h;
+  const o=calcDay(y,m,d,raw,S);
+  const W=S.wage;
+  const amt=o.base*W+o.dOT*W*S.mOT+o.nOT*W*S.mOT+o.night*W*S.mNight+o.hol*W*S.mHol+o.sat*W*S.mSat+o.sun*W*S.mHol+o.holOT*W*S.mHolOT;
+  const parts=[];
+  if(o.H) parts.push('වැඩ පැය <b>'+hr(o.H)+'</b>');
+  if(o.base) parts.push('මූලික '+hr(o.base)+'h');
+  if(o.dOT) parts.push('Day OT '+hr(o.dOT)+'h');
+  if(o.nOT) parts.push('Night OT '+hr(o.nOT)+'h');
+  if(o.night) parts.push('රාත්‍රී '+hr(o.night)+'h');
+  if(o.hol) parts.push('නිවාඩු දින '+hr(o.hol)+'h');
+  if(o.sat) parts.push('සෙනසුරාදා '+hr(o.sat)+'h');
+  if(o.sun) parts.push('ඉරිදා '+hr(o.sun)+'h');
+  if(o.holOT) parts.push('නිවාඩු OT '+hr(o.holOT)+'h');
+  h+='<div class="prev">'+(parts.length?parts.join(' · '):'පඩියක් නෑ')+'<br>මේ දවසේ පඩිය ≈ <b>'+won(amt)+'</b>'+(r.t==='L'?'<br><small class="hint">연차 = 8h මූලික පඩිය</small>':'')+'</div>';
+  h+='<div class="row2"><button class="btn sec" id="eCancel">අවලංගු</button><button class="btn" id="eSave">Save</button></div>';
+  document.getElementById('sheetBody').innerHTML=h;
+  document.querySelectorAll('#sheetBody [data-t]').forEach(function(b){b.onclick=function(){setType(b.dataset.t);};});
+  document.querySelectorAll('#sheetBody [data-e]').forEach(function(b){b.onclick=function(){r.e=b.dataset.e;drawSheet();};});
+  const eS=document.getElementById('eS'); if(eS) eS.onchange=function(){r.s=eS.value;drawSheet();};
+  const eE=document.getElementById('eE'); if(eE) eE.onchange=function(){r.e=eE.value;drawSheet();};
+  const eM=document.getElementById('eM'); if(eM) eM.onchange=function(){r.m=eM.checked;drawSheet();};
+  document.getElementById('eH').onchange=function(e){const v=e.target.checked; if(v===ed.hdef) delete r.h; else r.h=v?1:0; drawSheet();};
+  document.getElementById('eCancel').onclick=closeSheet;
+  document.getElementById('eSave').onclick=async function(){
+    const md=cache[mk(y,m)]; const rec={t:r.t};
+    if(r.t==='D'||r.t==='N'){rec.s=r.s;rec.e=r.e;if(r.m)rec.m=1;}
+    if(r.h===0||r.h===1) rec.h=r.h;
+    md.days[d]=rec; saveMonth(y,m); haptic(); closeSheet(); await render();
+  };
+}
+init();
+</script>
+</body>
+</html>
